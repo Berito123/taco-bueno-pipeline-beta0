@@ -35,3 +35,24 @@ The Result column shows the outcome of the latest run of the Job.
 - Extreme quantities -> is_qty_outlier, excluded from units.
 - Empty files and dates without data -> days_without_data check.
 - The same day of a store loaded from more than one file (for example, the same CSV under another name) -> duplicate_store_date_files check.
+
+## 4. Analysis layer checks (notebooks/analysis/05_analysis_checks -> taco_bueno_fase3.dq_results)
+| Check | Dimension | Rule | Critical |
+|---|---|---|---|
+| comparable_stores_exist | Completeness | at least one comparable store | Yes |
+| tickets_match_lines | Consistency | >= 99.9% of tickets find their lines | Yes |
+| store_day_vs_tickets | Accuracy | same tickets in store_day and tickets | Yes |
+| taco_tuesday_on_tuesday | Validity | >= 99% of Taco Tuesday tickets on a Tuesday | Yes |
+| muchaco_monday_on_monday | Validity | >= 90% on a Monday | No |
+| channel_other_new_pos | Validity | < 5% of new-POS tickets without a known channel | No |
+| scorecard_complete | Completeness | all promos in promo_scorecard | Yes |
+| deck_numbers_not_null | Completeness | every deck number has a value | No |
+| ml_bootstrap_done | Completeness | confidence intervals were produced | Yes |
+| ml_model_mape | Accuracy | counterfactual validation MAPE < 15% | No |
+| ml_placebo_effect | Accuracy | placebo effect < 2% | No |
+
+## 5. Issues found and fixed in Phase 3
+- Raw date one day behind -> `business_date` in silver tickets and gold.
+- POS clock one hour behind -> `local_hour`, dayparts in local time.
+- `promo_lines_available` used a wrong start date -> promo lines start with the new POS (Dec 2025).
+- Promotion code format changed in July 2026 -> both formats in `ref_pos_promo_codes`.

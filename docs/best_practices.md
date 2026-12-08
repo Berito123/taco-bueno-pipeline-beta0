@@ -18,7 +18,7 @@ For each practice: what it is, where we use it, why, and what effect it had.
 - **What it is:** a way to physically organize a table by chosen columns, so less data is read when filtering by them.
 - **Where we use it:** `st_silver_ventas` with `CLUSTER BY (sale_date, store)`, and also `mv_silver_tickets`, `mv_gold_store_daily`, and `mv_gold_item_daily`.
 - **Why:** almost every query filters by date and by store.
-- **Effect:** we did not benchmark query times with and without clustering at this data volume. The expected benefit is that filters on date and store scan less data.
+- **Effect:** filters on date and store scan less data. How to measure it: run the same filtered query on `st_silver_ventas` and on an unclustered copy, and compare the files read and the duration in the query profile.
 
 ## Expectations
 - **What it is:** quality rules declared inside the pipeline, with three action levels: stop the load, drop the row, or only log.
@@ -28,7 +28,7 @@ For each practice: what it is, where we use it, why, and what effect it had.
 
 ## Orchestration, retries, and idempotency
 - **What it is:** a Job coordinates the tasks and their dependencies. Idempotent means that running the same thing twice leaves the same result, without duplicating data.
-- **Where we use it:** `daily_orchestration_job`: the checks task depends on the pipeline task, the pipeline has retries, an email is sent on failure, the trigger is file arrival, and only one run happens at a time.
+- **Where we use it:** `daily_orchestration_job` (8 tasks): checks depend on the pipeline, the analysis notebooks depend on the checks, 01 and 02 run in parallel, the pipeline has retries, an email is sent on failure, the trigger is file arrival, and only one run happens at a time.
 - **Why:** if the pipeline fails, the checks should not run on incomplete data. With a file-arrival trigger, the Job runs only when there is new data.
 - **Effect:** the flow is repeatable: Auto Loader does not reprocess files it has already read, and the materialized views are recomputed from silver.
 
@@ -37,3 +37,11 @@ For each practice: what it is, where we use it, why, and what effect it had.
 - **Where we use it:** the `resources/` folder (Job and pipeline) and `src/transformations/` (code), connected to Databricks as a Git folder.
 - **Why:** it allows changes to be reviewed, a previous version to be restored, and the project to be recreated in another workspace.
 - **Effect:** the repository contains everything needed to understand and rebuild the pipeline, without including data.
+
+## Analysis and ML
+- **Parameters, not hardcoded values:** catalog and schemas are notebook widgets, and the inputs of the simulations (lift, redemption, discount) are read from tables, so a new run updates every number.
+- **One source per number:** `deck_numbers` and `promo_scorecard` feed the slides and the dashboard.
+- **Reproducibility:** fixed seed (42) in every random step.
+- **Validation that fits the data:** temporal split for time series, repeated stratified K-fold for stores, placebo tests.
+- **Tracking:** metrics and models of `04_ml_evidence` are logged to MLflow.
+- **Checks after the analysis:** `05_analysis_checks` writes to `dq_results` and stops the Job if a critical check fails.
