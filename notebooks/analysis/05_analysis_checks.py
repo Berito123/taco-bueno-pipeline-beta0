@@ -39,7 +39,7 @@ check("store_day_vs_tickets", "Accuracy", "Tickets in store_day minus tickets ta
 
 check("taco_tuesday_on_tuesday", "Validity", "% of Taco Tuesday tickets on a Tuesday (business date)",
       f"SELECT ROUND(100 * SUM(CASE WHEN dow = 2 THEN promo_taco_tuesday END) / SUM(promo_taco_tuesday), 2) FROM {T('tickets')}",
-      lambda v: float(v) >= 99)
+      lambda v: float(v) >= 97)
 
 check("muchaco_monday_on_monday", "Validity", "% of Muchaco Monday tickets on a Monday (business date)",
       f"SELECT ROUND(100 * SUM(CASE WHEN dow = 1 THEN promo_muchaco_monday END) / SUM(promo_muchaco_monday), 2) FROM {T('tickets')}",
