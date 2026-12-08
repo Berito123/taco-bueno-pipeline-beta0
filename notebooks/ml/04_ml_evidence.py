@@ -43,6 +43,7 @@ def save(pdf, name):
 
 def to_pd(sql):
     pdf = spark.sql(sql).toPandas()
+    pdf = pdf.loc[:, ~pdf.columns.duplicated()]
     for c in pdf.columns:
         if pdf[c].dtype == object and len(pdf) and hasattr(pdf[c].dropna().iloc[0] if pdf[c].notna().any() else None, "as_tuple"):
             pdf[c] = pdf[c].astype(float)
@@ -538,7 +539,7 @@ sd AS (
     (SUM(CASE WHEN yr = 2025 AND day_type = 'weekend' THEN tickets END) / COUNT(CASE WHEN yr = 2025 AND day_type = 'weekend' THEN 1 END))
     / (SUM(CASE WHEN yr = 2025 AND day_type = 'weekday' THEN tickets END) / COUNT(CASE WHEN yr = 2025 AND day_type = 'weekday' THEN 1 END)) AS weekend_ratio_2025
   FROM {T('store_day')} WHERE is_comparable AND NOT is_excluded AND in_yoy_window AND yr IN (2025, 2026) GROUP BY store)
-SELECT sd.store, sd.tps_2025, sd.weekend_ratio_2025, f25.*, f26.share_online_2026, f26.share_drive_thru_2026,
+SELECT sd.store, sd.tps_2025, sd.weekend_ratio_2025, f25.* EXCEPT (store), f26.share_online_2026, f26.share_drive_thru_2026,
        f25.share_discount_2025 - f26.share_discount_2026 AS discount_drop,
        (sd.tps_2026 / sd.tps_2025 - 1) * 100 AS traffic_change_pct
 FROM sd JOIN f25 USING (store) JOIN f26 USING (store)
