@@ -2,10 +2,14 @@ resources:
   jobs:
     daily_orchestration_job:
       name: daily_orchestration_job
+      max_concurrent_runs: 1
       trigger:
         pause_status: UNPAUSED
         file_arrival:
           url: /Volumes/workspace/taco_bueno/raw/
+      email_notifications:
+        on_failure:
+          - A01787111@tec.mx
       tasks:
         - task_key: run_pipeline
           pipeline_task:
@@ -25,6 +29,7 @@ resources:
               - A01787111@tec.mx
           notification_settings:
             alert_on_last_attempt: true
+
         - task_key: quality_checks
           depends_on:
             - task_key: run_pipeline
@@ -37,11 +42,73 @@ resources:
           min_retry_interval_millis: 900000
           disable_auto_optimization: true
           environment_key: Default
+
+        - task_key: analysis_setup
+          depends_on:
+            - task_key: quality_checks
+          notebook_task:
+            notebook_path: /Workspace/Users/a01787111@tec.mx/taco-bueno-pipeline-beta0/notebooks/analysis/00_setup_shared
+            base_parameters:
+              pipeline_schema: taco_bueno_pipeline
+            source: WORKSPACE
+          timeout_seconds: 3600
+          environment_key: Default
+
+        - task_key: traffic_price_promos
+          depends_on:
+            - task_key: analysis_setup
+          notebook_task:
+            notebook_path: /Workspace/Users/a01787111@tec.mx/taco-bueno-pipeline-beta0/notebooks/analysis/01_traffic_price_promos
+            source: WORKSPACE
+          environment_key: Default
+
+        - task_key: occasions
+          depends_on:
+            - task_key: analysis_setup
+          notebook_task:
+            notebook_path: /Workspace/Users/a01787111@tec.mx/taco-bueno-pipeline-beta0/notebooks/analysis/02_occasions
+            source: WORKSPACE
+          environment_key: Default
+
+        - task_key: scorecard_and_matrix
+          depends_on:
+            - task_key: traffic_price_promos
+            - task_key: occasions
+          notebook_task:
+            notebook_path: /Workspace/Users/a01787111@tec.mx/taco-bueno-pipeline-beta0/notebooks/analysis/03_final_scorecard_and_matrix
+            source: WORKSPACE
+          environment_key: Default
+
+        - task_key: ml_evidence
+          depends_on:
+            - task_key: scorecard_and_matrix
+          notebook_task:
+            notebook_path: /Workspace/Users/a01787111@tec.mx/taco-bueno-pipeline-beta0/notebooks/ml/04_ml_evidence
+            base_parameters:
+              n_boot: "2000"
+              price_change_date: "2026-07-06"
+            source: WORKSPACE
+          timeout_seconds: 3600
+          environment_key: ml
+
+        - task_key: analysis_checks
+          depends_on:
+            - task_key: ml_evidence
+          notebook_task:
+            notebook_path: /Workspace/Users/a01787111@tec.mx/taco-bueno-pipeline-beta0/notebooks/analysis/05_analysis_checks
+            source: WORKSPACE
+          environment_key: Default
+
       queue:
         enabled: true
       environments:
         - environment_key: Default
           spec:
             environment_version: "6"
+        - environment_key: ml
+          spec:
+            environment_version: "6"
+            dependencies:
+              - scikit-learn
+              - scipy
       performance_target: PERFORMANCE_OPTIMIZED
-
