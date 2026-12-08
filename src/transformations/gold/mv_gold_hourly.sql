@@ -1,40 +1,30 @@
--- mv_gold_hourly: one row per day of the week and hour. Dayparts defined by the team.
+-- mv_gold_hourly: one row per day of the week and local hour.
+-- Weekday from business_date (= sale_date + 1). Local hour = POS hour + 1 (the POS clock runs one hour
+-- behind the published store hours, 10:30 am - 10 pm). Dayparts use local time. There is no breakfast,
+-- the first block is the opening / early lunch.
 CREATE OR REFRESH MATERIALIZED VIEW mv_gold_hourly
-COMMENT 'Average tickets and sales per store-day by day of the week and hour.'
+COMMENT 'Average tickets and sales per store-day by day of the week and local hour.'
 AS
 WITH t AS (
-  SELECT
-    store, sale_date, net_sales,
-    dayofweek(sale_date) AS weekday_num,
-    date_format(sale_date, 'EEEE') AS weekday,
-    CAST(regexp_extract(begin_time, '(\\d{1,2}):(\\d{2})', 1) AS INT) AS h,
-    upper(begin_time) LIKE '%PM%' AS pm,
-    (upper(begin_time) LIKE '%AM%' OR upper(begin_time) LIKE '%PM%') AS has_ampm
+  SELECT store, business_date, net_sales, local_hour,
+         dayofweek(business_date) AS weekday_num,
+         date_format(business_date, 'EEEE') AS weekday
   FROM mv_silver_tickets
-  WHERE net_sales > 0
-),
-t2 AS (
-  SELECT *,
-    CASE WHEN has_ampm AND pm AND h < 12 THEN h + 12
-         WHEN has_ampm AND NOT pm AND h = 12 THEN 0
-         ELSE h END AS begin_hour
-  FROM t
+  WHERE net_sales > 0 AND local_hour BETWEEN 0 AND 23
 ),
 denom AS (
   SELECT weekday_num, COUNT(*) AS store_days FROM mv_gold_store_daily GROUP BY weekday_num
 )
 SELECT
-  t2.weekday, t2.weekday_num, t2.begin_hour,
-  CASE WHEN t2.begin_hour < 5 THEN 'Late night'
-       WHEN t2.begin_hour < 11 THEN 'Breakfast'
-       WHEN t2.begin_hour < 14 THEN 'Lunch'
-       WHEN t2.begin_hour < 17 THEN 'Afternoon'
-       WHEN t2.begin_hour < 21 THEN 'Dinner'
-       ELSE 'Late night' END AS daypart,
+  t.weekday, t.weekday_num, t.local_hour,
+  CASE WHEN t.local_hour < 12 THEN '1_Opening / early lunch'
+       WHEN t.local_hour < 15 THEN '2_Lunch'
+       WHEN t.local_hour < 18 THEN '3_Afternoon'
+       WHEN t.local_hour < 22 THEN '4_Dinner'
+       ELSE '5_Late night' END AS daypart,
   COUNT(*) AS tickets,
   ROUND(COUNT(*) / MAX(d.store_days), 2) AS tickets_per_store_day,
-  ROUND(SUM(t2.net_sales) / MAX(d.store_days), 2) AS sales_per_store_day,
-  ROUND(AVG(t2.net_sales), 2) AS avg_ticket
-FROM t2 JOIN denom d ON t2.weekday_num = d.weekday_num
-WHERE t2.begin_hour BETWEEN 0 AND 23
-GROUP BY t2.weekday, t2.weekday_num, t2.begin_hour;
+  ROUND(SUM(t.net_sales) / MAX(d.store_days), 2) AS sales_per_store_day,
+  ROUND(AVG(t.net_sales), 2) AS avg_ticket
+FROM t JOIN denom d ON t.weekday_num = d.weekday_num
+GROUP BY t.weekday, t.weekday_num, t.local_hour;

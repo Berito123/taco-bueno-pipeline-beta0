@@ -1,13 +1,15 @@
 -- mv_gold_store_daily: one row per store and day (tickets with real sales only).
+-- sale_date is the raw POS date, business_date (= sale_date + 1) is the real day and drives the weekday.
 CREATE OR REFRESH MATERIALIZED VIEW mv_gold_store_daily
 CLUSTER BY (sale_date, store)
-COMMENT 'Sales, tickets, promotions and average ticket per store and day.'
+COMMENT 'Sales, tickets, promotions and average ticket per store and business day.'
 AS
 SELECT
   store,
   sale_date,
-  date_format(sale_date, 'EEEE') AS weekday,
-  dayofweek(sale_date) AS weekday_num,
+  date_add(sale_date, 1) AS business_date,
+  date_format(date_add(sale_date, 1), 'EEEE') AS weekday,
+  dayofweek(date_add(sale_date, 1)) AS weekday_num,
   COUNT(*) AS tickets,
   SUM(net_sales) AS net_sales,
   SUM(gross_sales) AS gross_sales,

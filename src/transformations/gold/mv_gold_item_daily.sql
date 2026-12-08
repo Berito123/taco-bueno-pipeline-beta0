@@ -5,6 +5,7 @@ COMMENT 'Units, revenue and average realized price per product and day.'
 AS
 SELECT
   sale_date,
+  date_add(sale_date, 1) AS business_date,
   menu_item,
   SUM(CASE WHEN NOT is_qty_outlier THEN quantity ELSE 0 END) AS units,
   SUM(line_amount) AS revenue,

@@ -1,5 +1,6 @@
 -- mv_gold_promo_performance: each promotion compared against the 4 weeks before and after
 -- (same days of the week, metrics per active store). Descriptive comparison, not causal.
+-- Calendar dates are real dates, so they are matched against business_date (= sale_date + 1).
 CREATE OR REFRESH MATERIALIZED VIEW mv_gold_promo_performance
 COMMENT 'Change in tickets, sales and average ticket per store: before vs during vs after each promotion.'
 AS
@@ -12,22 +13,22 @@ pw AS (
   GROUP BY promo_id, dayofweek(dt)
 ),
 item_daily AS (
-  SELECT p.promo_id, i.sale_date, SUM(i.units) AS promo_units
+  SELECT p.promo_id, i.business_date, SUM(i.units) AS promo_units
   FROM p JOIN mv_gold_item_daily i
     ON p.items_keyword IS NOT NULL AND upper(i.menu_item) RLIKE p.items_keyword
-  GROUP BY p.promo_id, i.sale_date
+  GROUP BY p.promo_id, i.business_date
 ),
 lab AS (
   SELECT p.promo_id,
-    CASE WHEN d.sale_date BETWEEN p.start_date AND p.end_eff THEN '2_during'
-         WHEN d.sale_date BETWEEN date_sub(p.start_date, 28) AND date_sub(p.start_date, 1) THEN '1_before'
-         WHEN d.sale_date BETWEEN date_add(p.end_eff, 1) AND date_add(p.end_eff, 28) THEN '3_after' END AS period,
+    CASE WHEN d.business_date BETWEEN p.start_date AND p.end_eff THEN '2_during'
+         WHEN d.business_date BETWEEN date_sub(p.start_date, 28) AND date_sub(p.start_date, 1) THEN '1_before'
+         WHEN d.business_date BETWEEN date_add(p.end_eff, 1) AND date_add(p.end_eff, 28) THEN '3_after' END AS period,
     d.tickets_per_store, d.sales_per_store, d.avg_ticket, d.pct_tickets_with_promo,
     COALESCE(it.promo_units, 0) / d.stores_active AS promo_units_ps
   FROM p
-  JOIN mv_gold_daily d ON d.sale_date BETWEEN date_sub(p.start_date, 28) AND date_add(p.end_eff, 28)
-  JOIN pw ON pw.promo_id = p.promo_id AND pw.dow = dayofweek(d.sale_date)
-  LEFT JOIN item_daily it ON it.promo_id = p.promo_id AND it.sale_date = d.sale_date
+  JOIN mv_gold_daily d ON d.business_date BETWEEN date_sub(p.start_date, 28) AND date_add(p.end_eff, 28)
+  JOIN pw ON pw.promo_id = p.promo_id AND pw.dow = dayofweek(d.business_date)
+  LEFT JOIN item_daily it ON it.promo_id = p.promo_id AND it.business_date = d.business_date
 ),
 agg AS (
   SELECT promo_id, period, COUNT(*) AS days,
