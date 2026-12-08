@@ -42,7 +42,7 @@ The Result column shows the outcome of the latest run of the Job.
 | comparable_stores_exist | Completeness | at least one comparable store | Yes |
 | tickets_match_lines | Consistency | >= 99.9% of tickets find their lines | Yes |
 | store_day_vs_tickets | Accuracy | same tickets in store_day and tickets | Yes |
-| taco_tuesday_on_tuesday | Validity | >= 99% of Taco Tuesday tickets on a Tuesday | Yes |
+| taco_tuesday_on_tuesday | Validity | >= 97% of Taco Tuesday tickets on a Tuesday (a few redemptions on other days are normal POS behavior) | Yes |
 | muchaco_monday_on_monday | Validity | >= 90% on a Monday | No |
 | channel_other_new_pos | Validity | < 5% of new-POS tickets without a known channel | No |
 | scorecard_complete | Completeness | all promos in promo_scorecard | Yes |
