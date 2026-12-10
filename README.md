@@ -6,7 +6,7 @@ Sun Holdings x Databricks x Tec de Monterrey Data Challenge 2026 — Challenge 2
 Answer which Taco Bueno promotions should be kept, removed, or relaunched. To do that, the pipeline turns point-of-sale (POS) files into reliable tables, and the analysis and ML layer turns those tables into evidence for each recommendation.
 
 ## Architecture
-<img width="1056" height="495" alt="image" src="https://github.com/user-attachments/assets/29aca5cc-65c7-44f7-a5a7-349cce56" />
+<img width="1056" height="495" alt="image" src="https://github.com/user-attachments/assets/29aca5cc-65c7-44f7-a5a7-349cce56"
 
 ## Repository structure
 ```
